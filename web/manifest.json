@@ -1,0 +1,111 @@
+{
+  "pair": "hoxb6a_vs_hoxc6b_2dpf",
+  "gene_a": "hoxb6a",
+  "gene_b": "hoxc6b",
+  "spacing_um": {
+    "z": 0.9999284,
+    "y": 0.4549905,
+    "x": 0.4549905
+  },
+  "voxel_volume_um3": 0.20700153271922556,
+  "axis_order_in_mesh": "x_um, z_um, y_um  (Y-up)",
+  "colormap": {
+    "kind": "diverging",
+    "low": [
+      60,
+      200,
+      220
+    ],
+    "mid": [
+      240,
+      240,
+      240
+    ],
+    "high": [
+      220,
+      60,
+      200
+    ],
+    "color_scale": 1.0,
+    "stretch_contrast": false,
+    "range": [
+      -1.0,
+      1.0
+    ],
+    "meaning": "vertex colour encodes clip((KDE_A - KDE_B) / color_scale, -1, 1) at each surface point"
+  },
+  "levels": {
+    "0.20": {
+      "file": "pair_union_0p20.glb",
+      "n_voxels": 743633,
+      "n_verts": 123419,
+      "n_faces": 246656,
+      "diff_min_sampled": -0.2468460202217102,
+      "diff_max_sampled": 0.23895828425884247,
+      "voxel_counts": {
+        "A_only": 147156,
+        "shared": 11175,
+        "B_only": 585302
+      },
+      "volumes_um3": {
+        "A_only": 30461.517548830358,
+        "shared": 2313.2421281373454,
+        "B_only": 121158.41110362815
+      }
+    },
+    "0.50": {
+      "file": "pair_union_0p50.glb",
+      "n_voxels": 334136,
+      "n_verts": 75314,
+      "n_faces": 150620,
+      "diff_min_sampled": -0.5571122765541077,
+      "diff_max_sampled": 0.539771318435669,
+      "voxel_counts": {
+        "A_only": 29199,
+        "shared": 0,
+        "B_only": 304937
+      },
+      "volumes_um3": {
+        "A_only": 6044.237753868667,
+        "shared": 0.0,
+        "B_only": 63122.426382802485
+      }
+    },
+    "0.70": {
+      "file": "pair_union_0p70.glb",
+      "n_voxels": 171940,
+      "n_verts": 49120,
+      "n_faces": 98232,
+      "diff_min_sampled": -0.7455675005912781,
+      "diff_max_sampled": 0.7126041054725647,
+      "voxel_counts": {
+        "A_only": 4708,
+        "shared": 0,
+        "B_only": 167232
+      },
+      "volumes_um3": {
+        "A_only": 974.5632160421139,
+        "shared": 0.0,
+        "B_only": 34617.28031970153
+      }
+    },
+    "0.90": {
+      "file": "pair_union_0p90.glb",
+      "n_voxels": 33558,
+      "n_verts": 18300,
+      "n_faces": 36596,
+      "diff_min_sampled": -0.9169045686721802,
+      "diff_max_sampled": -0.873746931552887,
+      "voxel_counts": {
+        "A_only": 0,
+        "shared": 0,
+        "B_only": 33558
+      },
+      "volumes_um3": {
+        "A_only": 0.0,
+        "shared": 0.0,
+        "B_only": 6946.5574349917715
+      }
+    }
+  }
+}

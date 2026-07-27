@@ -1,0 +1,15 @@
+# Raw input data — large TIFs + OBJs consumed by build.py, not needed for deploy.
+data/
+
+# macOS junk
+.DS_Store
+
+# Editor / OS
+*.tsbuildinfo
+*.swp
+
+# Zips left over from downloads
+*.zip
+
+# App-level ignores live in app/.gitignore (node_modules, dist, .vite-ts)
+__pycache__

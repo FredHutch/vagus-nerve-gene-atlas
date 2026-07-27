@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>hoxb6a_vs_hoxc6b_2dpf — pairwise differential expression</title>
+  <script type="module"
+    src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js">
+  </script>
+  <style>
+    :root { color-scheme: dark; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 20px;
+           background: #111; color: #eee; }
+    h1 { font-weight: 500; margin: 0 0 4px; font-size: 1.25rem; }
+    .subtitle { color: #888; font-size: 0.9rem; margin-bottom: 14px; }
+    model-viewer { width: 100%; height: 65vh; background: #111;
+                   border-radius: 6px; }
+    .row { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;
+           align-items: center; }
+    .row .label { color: #aaa; margin-right: 6px; font-size: 0.95rem; }
+    .row button {
+      background: #1d1d1d; color: #ccc; border: 1px solid #333;
+      padding: 7px 14px; font-size: 0.95rem; font-family: inherit;
+      border-radius: 4px; cursor: pointer; transition: all 0.12s ease;
+      font-variant-numeric: tabular-nums;
+    }
+    .row button:hover { background: #262626; border-color: #555; color: #fff; }
+    .row button.active {
+      background: #f5b042; color: #111; border-color: #f5b042; font-weight: 600;
+    }
+    .row button.unavailable { opacity: 0.35; cursor: not-allowed; }
+    .gradient-legend { margin-top: 16px; }
+    .gradient-bar {
+      height: 14px; width: 100%; max-width: 480px; border-radius: 3px;
+      border: 1px solid #222;
+    }
+    .gradient-labels {
+      display: flex; justify-content: space-between;
+      max-width: 480px; margin-top: 4px;
+      color: #aaa; font-size: 0.85rem;
+    }
+    table.counts { margin-top: 14px; border-collapse: collapse; color: #bbb;
+                   font-size: 0.85rem; }
+    table.counts th, table.counts td { padding: 4px 12px; text-align: right;
+                                       border-bottom: 1px solid #222; }
+    table.counts th { color: #888; font-weight: 500; text-align: left; }
+    .meta { margin-top: 12px; color: #888; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1 id="title">hoxb6a_vs_hoxc6b_2dpf</h1>
+  <div class="subtitle" id="subtitle">
+    Each shell is the boundary of (KDE_A ≥ L) ∪ (KDE_B ≥ L) at the chosen
+    confidence cutoff.  Surface colour encodes the signed difference
+    (KDE_A − KDE_B) at every point.
+  </div>
+  <model-viewer id="mv" alt="pairwise difference shell"
+                camera-controls auto-rotate exposure="1.1"
+                shadow-intensity="0"></model-viewer>
+  <div class="row">
+    <span class="label">Confidence cutoff:</span>
+    <div id="levelButtons" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+  </div>
+  <div class="gradient-legend">
+    <div class="gradient-bar" id="gradientBar"></div>
+    <div class="gradient-labels" id="gradientLabels"></div>
+  </div>
+  <table class="counts" id="counts">
+    <thead><tr><th>Region (inside the shell)</th><th>Voxels</th><th>Volume (µm³)</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="meta" id="meta"></div>
+  <script>
+  (async () => {
+    const levelButtons = document.getElementById("levelButtons");
+    const gradBar      = document.getElementById("gradientBar");
+    const gradLabels   = document.getElementById("gradientLabels");
+    const countsTbody  = document.querySelector("#counts tbody");
+    const subtitle     = document.getElementById("subtitle");
+    const meta         = document.getElementById("meta");
+    const mv           = document.getElementById("mv");
+
+    const manifest = await (await fetch("manifest.json")).json();
+    const A = manifest.gene_a, B = manifest.gene_b;
+    subtitle.innerHTML =
+      `Continuous heat-map of the signed difference between <b>${A}</b> and ` +
+      `<b>${B}</b>, bounded by the union of their expression at each ` +
+      `confidence cutoff.  Click a cutoff to draw that shell — nesting ` +
+      `goes outer (low cutoff) → inner (high cutoff).`;
+
+    // Build the gradient legend from the manifest's colormap endpoints.  The
+    // numeric labels reflect the colour-stretch in use:  ±color_scale is
+    // either 1.0 (canonical) or the per-pair max-abs of the sampled signed
+    // diff along the shell (stretched).
+    const cmap = manifest.colormap || {
+      low:  [60, 120, 235], mid: [240, 240, 240], high: [220, 60, 60],
+      color_scale: 1.0, stretch_contrast: false,
+    };
+    const rgb = (c) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+    gradBar.style.background =
+      `linear-gradient(to right, ${rgb(cmap.low)}, ${rgb(cmap.mid)} 50%, ${rgb(cmap.high)})`;
+    const cs    = cmap.color_scale ?? 1.0;
+    const tag   = cmap.stretch_contrast
+      ? ` <span style="color:#888">(stretched)</span>`
+      : ` <span style="color:#888">(canonical)</span>`;
+    gradLabels.innerHTML =
+      `<span>${B}-dominant&nbsp;&nbsp;(−${cs.toFixed(2)})${tag}</span>` +
+      `<span>equal (0)</span>` +
+      `<span>${A}-dominant&nbsp;&nbsp;(+${cs.toFixed(2)})</span>`;
+
+    // Sort levels ascending
+    const entries = Object.entries(manifest.levels)
+      .map(([k, v]) => ({ level: parseFloat(k), key: k, ...v }))
+      .sort((a, b) => a.level - b.level);
+
+    const fmtRange = (entry) => {
+      if (entry.diff_min_sampled == null || entry.diff_max_sampled == null) return "";
+      return `   ·   signed diff on shell ∈ [${entry.diff_min_sampled.toFixed(2)}, ${entry.diff_max_sampled.toFixed(2)}]`;
+    };
+
+    const select = (entry, btn) => {
+      levelButtons.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (entry.file) {
+        mv.src = entry.file;
+      } else {
+        mv.removeAttribute("src");
+      }
+      const c  = entry.voxel_counts || {};
+      const vu = entry.volumes_um3 || {};
+      countsTbody.innerHTML = [
+        ["A_only", `${A}-only`],
+        ["shared", "shared"],
+        ["B_only", `${B}-only`],
+      ].map(([k, lab]) => {
+        const cn = c[k] ?? 0, vol = vu[k] ?? 0;
+        return `<tr><td style="text-align:left">${lab}</td>` +
+               `<td>${cn.toLocaleString()}</td>` +
+               `<td>${vol.toLocaleString(undefined, {maximumFractionDigits: 0})}</td></tr>`;
+      }).join("");
+      meta.textContent =
+        `Cutoff ≥ ${(entry.level * 100).toFixed(0)}%   ·   ` +
+        `shell: ${(entry.n_voxels ?? 0).toLocaleString()} voxels, ` +
+        `${(entry.n_verts ?? 0).toLocaleString()} verts, ` +
+        `${(entry.n_faces ?? 0).toLocaleString()} faces` +
+        fmtRange(entry);
+    };
+
+    let firstAvail = null;
+    entries.forEach(entry => {
+      const btn = document.createElement("button");
+      btn.textContent = `${Math.round(entry.level * 100)}%`;
+      if (!entry.file) {
+        btn.classList.add("unavailable");
+        btn.disabled = true;
+        btn.title = "No union shell at this cutoff " +
+                    "(neither gene's KDE reaches this level, or region too small)";
+      } else {
+        btn.addEventListener("click", () => select(entry, btn));
+        if (firstAvail === null) firstAvail = { entry, btn };
+      }
+      levelButtons.appendChild(btn);
+    });
+
+    // Auto-select the median available cutoff
+    const avail = entries.filter(e => e.file);
+    if (avail.length) {
+      const mid  = avail[Math.floor(avail.length / 2)];
+      const btn  = [...levelButtons.children]
+        .find(b => b.textContent === `${Math.round(mid.level * 100)}%`);
+      if (btn) select(mid, btn);
+    }
+  })();
+  </script>
+</body>
+</html>

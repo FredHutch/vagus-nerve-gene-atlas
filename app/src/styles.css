@@ -1,0 +1,249 @@
+/* ── Base ─────────────────────────────────────────────────────────────── */
+* { box-sizing: border-box; }
+html, body, #root {
+  margin: 0; padding: 0; height: 100%;
+  background: #0a0a0a; color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+:focus-visible { outline: 2px solid #4d9aff; outline-offset: 2px; }
+
+.boot-error {
+  padding: 40px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #ff8e8e;
+}
+
+/* ── Header ────────────────────────────────────────────────────────────── */
+#atlas-header {
+  background: linear-gradient(180deg, #0e0e10 0%, #0a0a0a 100%);
+  border-bottom: 1px solid #222; padding: 14px 22px 12px;
+}
+.hdr-row {
+  display: flex; align-items: center; gap: 18px;
+  flex-wrap: wrap; margin-bottom: 10px;
+}
+#hdr-title {
+  font-size: 19px; font-weight: 700; color: #fff;
+  letter-spacing: 0.01em; margin: 0;
+}
+.hdr-spacer { flex: 1; }
+.hdr-desc {
+  font-size: 13px; color: #b0b3b8; line-height: 1.5;
+  max-width: 900px; margin: 0;
+}
+
+/* ── Stage segmented control ───────────────────────────────────────────── */
+.stage-segmented {
+  display: inline-flex;
+  background: #161618; border: 1px solid #2a2a2e;
+  border-radius: 8px; padding: 3px;
+}
+.stage-btn {
+  background: transparent; color: #b0b3b8; border: 0;
+  padding: 6px 18px; font-size: 13px; font-weight: 600;
+  font-family: inherit; border-radius: 6px; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.stage-btn:hover { color: #fff; }
+.stage-btn.active {
+  background: #2f7eff; color: #fff;
+  box-shadow: 0 1px 3px rgba(47, 126, 255, 0.4);
+}
+
+/* ── Viewer area ───────────────────────────────────────────────────────── */
+#viewer-wrap {
+  position: relative; margin: 12px;
+  height: calc(100vh - 230px); min-height: 520px;
+  background: #000; border-radius: 8px; overflow: hidden;
+  border: 1px solid #1c1c1f;
+}
+
+/* ── Control panel ─────────────────────────────────────────────────────── */
+.control-panel {
+  position: absolute; left: 14px; top: 14px;
+  width: 280px; max-height: calc(100% - 28px); overflow-y: auto;
+  background: rgba(18, 18, 20, 0.92); backdrop-filter: blur(8px);
+  border: 1px solid #2a2a2e; border-radius: 8px;
+  color: #fff; z-index: 10; padding: 4px;
+}
+.control-panel section { padding: 12px 14px 10px; border-bottom: 1px solid #1f1f23; }
+.control-panel section:last-child { border-bottom: none; }
+.section-title {
+  font-size: 10px; font-weight: 700; color: #7d8088;
+  letter-spacing: 0.10em; text-transform: uppercase;
+  margin: 0 0 10px;
+}
+
+/* ── Show-all button + locked controls ─────────────────────────────────── */
+.show-all-btn {
+  width: 100%; padding: 8px 12px;
+  background: #1c1c20; color: #fff;
+  border: 1px solid #2a2a2e; border-radius: 6px;
+  font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.show-all-btn:hover { border-color: #3a3a40; background: #232328; }
+.show-all-btn.active {
+  background: #2f7eff; border-color: #2f7eff; color: #fff;
+  box-shadow: 0 1px 3px rgba(47, 126, 255, 0.4);
+}
+/* Dim + block interaction on the per-gene controls while "show all" is on. */
+.control-panel section.locked { opacity: 0.4; pointer-events: none; }
+
+/* ── Legend (show-all + difference window) ─────────────────────────────── */
+.legend { display: flex; flex-direction: column; gap: 6px; }
+.legend-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.legend-row .dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.legend-label { color: #d4d6da; }
+
+/* ── Difference-window region toggles ──────────────────────────────────── */
+.region-toggles { display: flex; flex-direction: column; gap: 8px; }
+.region-toggle {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: #d4d6da; cursor: pointer; user-select: none;
+}
+.region-toggle input { cursor: pointer; margin: 0; }
+.region-toggle .dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.region-toggle.unavailable { cursor: default; opacity: 0.45; }
+.region-toggle.unavailable input { cursor: default; }
+.region-toggle .empty-note { font-size: 11px; color: #7a7d82; font-style: italic; }
+
+/* ── Section heading between the two windows ───────────────────────────── */
+.window-title {
+  font-size: 13px; font-weight: 700; color: #b0b3b8;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  margin: 18px 12px 0;
+}
+
+/* ── Project writeup (below the two viewers) ───────────────────────────── */
+.writeup {
+  max-width: 860px;
+  margin: 40px auto 64px;
+  padding: 0 24px;
+}
+.writeup-section { margin-bottom: 40px; }
+.writeup-section:last-child { margin-bottom: 0; }
+.writeup-heading {
+  font-size: 14px; font-weight: 700; color: #fff;
+  letter-spacing: 0.10em; text-transform: uppercase;
+  margin: 0 0 14px; padding-bottom: 8px;
+  border-bottom: 1px solid #222;
+}
+.writeup p {
+  font-size: 15px; line-height: 1.7; color: #c8cace;
+  margin: 0 0 16px;
+}
+.writeup p:last-child { margin-bottom: 0; }
+.writeup-figure {
+  margin: 22px 0; padding: 0;
+}
+.writeup-figure img {
+  display: block; width: 100%; height: auto;
+  border-radius: 8px; border: 1px solid #1c1c1f;
+  background: #000;
+}
+
+/* ── Slot rows ─────────────────────────────────────────────────────────── */
+.slot-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 8px; padding: 6px 8px;
+  background: #131316; border: 1px solid #1f1f23;
+  border-radius: 6px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.slot-row:last-child { margin-bottom: 0; }
+.slot-row.filled { background: #16161a; border-color: #2a2a2e; }
+.slot-row .dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.slot-row.empty .dot { opacity: 0.4; }
+.slot-row .slot-label {
+  font-size: 11px; color: #7d8088; font-weight: 600;
+  letter-spacing: 0.04em; flex-shrink: 0; min-width: 48px;
+}
+.slot-row select.gene-select {
+  flex: 1; min-width: 0;
+  background: #1c1c20; color: #fff; border: 1px solid #2a2a2e;
+  border-radius: 4px; padding: 4px 6px; font-size: 12px;
+  font-family: inherit; cursor: pointer;
+}
+.slot-row select.gene-select:hover { border-color: #3a3a40; }
+.slot-row .clear-btn {
+  background: transparent; color: #7d8088; border: 0;
+  width: 22px; height: 22px; border-radius: 4px; cursor: pointer;
+  font-size: 16px; line-height: 1; flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.slot-row .clear-btn:hover { background: #2a2a2e; color: #fff; }
+
+/* ── Sliders ───────────────────────────────────────────────────────────── */
+.slider-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 5px; font-size: 11px;
+}
+.slider-row:last-child { margin-bottom: 0; }
+.slider-row .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.slider-row .name { flex: 0 0 70px; font-variant-numeric: tabular-nums; }
+.slider-row input[type='range'] {
+  flex: 1; cursor: pointer; height: 4px; min-width: 60px;
+}
+.slider-row .val {
+  flex: 0 0 36px; text-align: right; color: #999;
+  font-variant-numeric: tabular-nums;
+}
+
+.contour-group { margin-bottom: 14px; }
+.contour-group:last-child { margin-bottom: 0; }
+.contour-group .group-header {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; margin-bottom: 8px;
+}
+.contour-group .group-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+.threshold-readout {
+  margin-left: auto; font-variant-numeric: tabular-nums;
+  font-size: 11px; font-weight: 600;
+}
+.empty-note { margin-left: auto; color: #7d8088; font-style: italic; font-size: 10px; }
+
+.threshold-slider {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 2px 2px 0;
+}
+.threshold-slider input[type='range'] {
+  width: 100%; cursor: pointer; height: 4px;
+}
+.threshold-ticks {
+  display: flex; justify-content: space-between;
+  font-size: 9px; color: #6a6e76;
+  font-variant-numeric: tabular-nums;
+}
+.threshold-ticks .tick { transition: color 0.15s; cursor: default; }
+.threshold-ticks .tick.active { color: #fff; font-weight: 700; }
+
+/* ── Snap view button + hints + status ─────────────────────────────────── */
+.snap-btn {
+  position: absolute; right: 14px; top: 14px; z-index: 10;
+  background: rgba(18, 18, 20, 0.92); color: #fff;
+  border: 1px solid #2a2a2e; border-radius: 6px;
+  padding: 7px 12px; font-size: 12px; font-weight: 600;
+  font-family: inherit; cursor: pointer; backdrop-filter: blur(8px);
+}
+.snap-btn:hover { background: rgba(40, 40, 46, 0.95); }
+
+#hints {
+  position: absolute; right: 14px; bottom: 14px; z-index: 10;
+  display: flex; gap: 10px; font-size: 11px; color: #7d8088;
+  background: rgba(18, 18, 20, 0.85); border: 1px solid #1f1f23;
+  border-radius: 6px; padding: 6px 10px; backdrop-filter: blur(8px);
+}
+#hints kbd {
+  background: #1c1c20; border: 1px solid #2a2a2e; border-radius: 3px;
+  padding: 1px 5px; font-size: 10px; color: #ccc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

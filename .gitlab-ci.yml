@@ -1,0 +1,25 @@
+image: node:20-alpine
+
+pages:
+  stage: deploy
+  cache:
+    key:
+      files:
+        - app/package-lock.json
+    paths:
+      - app/node_modules/
+  script:
+    - cd app
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npm run build
+    - cd ..
+    - rm -rf public
+    - mv app/dist public
+  artifacts:
+    paths:
+      - public
+    expire_in: 1 week
+  tags:
+    - Pages
+  only:
+    - main

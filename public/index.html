@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vagus Nerve Gene Atlas — 2dpf</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; background: #0a0a0a; color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; }
+:focus-visible { outline: 2px solid #4d9aff; outline-offset: 2px; }
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+#atlas-header {
+    background: linear-gradient(180deg, #0e0e10 0%, #0a0a0a 100%);
+    border-bottom: 1px solid #222; padding: 14px 22px 12px;
+}
+.hdr-row {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+#hdr-title {
+    font-size: 19px; font-weight: 700; color: #fff;
+    letter-spacing: 0.01em; margin: 0;
+}
+.hdr-spacer { flex: 1; }
+.hdr-desc {
+    font-size: 13px; color: #b0b3b8; line-height: 1.5;
+    max-width: 900px; margin: 0;
+}
+
+/* ── Stage segmented control (prominent toggle) ──────────────────────────── */
+.stage-segmented {
+    display: inline-flex; gap: 0;
+    background: #161618; border: 1px solid #2a2a2e;
+    border-radius: 8px; padding: 3px;
+}
+.stage-btn {
+    background: transparent; color: #b0b3b8; border: 0;
+    padding: 6px 18px; font-size: 13px; font-weight: 600;
+    font-family: inherit; border-radius: 6px; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.stage-btn:hover { color: #fff; }
+.stage-btn.active {
+    background: #2f7eff; color: #fff;
+    box-shadow: 0 1px 3px rgba(47,126,255,0.4);
+}
+
+/* ── Viewer area ─────────────────────────────────────────────────────────── */
+#viewer-wrap {
+    position: relative; margin: 12px;
+    height: calc(100vh - 230px); min-height: 520px;
+    background: #000; border-radius: 8px; overflow: hidden;
+    border: 1px solid #1c1c1f;
+}
+#viewer3d { position: absolute; inset: 0; }
+#viewer3d canvas { display: block; width: 100%; height: 100%; }
+
+/* ── Floating control panel (left side over the canvas) ──────────────────── */
+.control-panel {
+    position: absolute; left: 14px; top: 14px;
+    width: 280px; max-height: calc(100% - 28px); overflow-y: auto;
+    background: rgba(18,18,20,0.92); backdrop-filter: blur(8px);
+    border: 1px solid #2a2a2e; border-radius: 8px;
+    color: #fff; z-index: 10;
+    padding: 4px;
+}
+.control-panel section { padding: 12px 14px 10px; border-bottom: 1px solid #1f1f23; }
+.control-panel section:last-child { border-bottom: none; }
+.section-title {
+    font-size: 10px; font-weight: 700; color: #7d8088;
+    letter-spacing: 0.10em; text-transform: uppercase;
+    margin: 0 0 10px;
+}
+/* ── Toggle switch (small inline variant used per level row) ───────────── */
+.toggle-switch { position: relative; display: inline-block; cursor: pointer; flex-shrink: 0; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+    position: absolute; inset: 0;
+    background: #2a2a2e; border-radius: 999px;
+    transition: background 0.15s;
+}
+.toggle-slider::before {
+    content: ""; position: absolute;
+    background: #b0b3b8; border-radius: 50%;
+    transition: transform 0.15s, background 0.15s;
+}
+.toggle-switch input:checked + .toggle-slider { background: #2f7eff; }
+.toggle-switch input:checked + .toggle-slider::before { background: #fff; }
+.toggle-switch input:focus-visible + .toggle-slider { box-shadow: 0 0 0 2px #4d9aff; }
+/* Default size */
+.toggle-switch { width: 32px; height: 18px; }
+.toggle-switch .toggle-slider::before { height: 14px; width: 14px; left: 2px; top: 2px; }
+.toggle-switch input:checked + .toggle-slider::before { transform: translateX(14px); }
+/* Smaller inline variant */
+.toggle-switch.sm { width: 22px; height: 12px; }
+.toggle-switch.sm .toggle-slider::before { height: 8px; width: 8px; left: 2px; top: 2px; }
+.toggle-switch.sm input:checked + .toggle-slider::before { transform: translateX(10px); }
+
+/* Gray out a slider row when its contour is toggled off */
+.slider-row.row-disabled .name,
+.slider-row.row-disabled .val { opacity: 0.35; }
+.slider-row.row-disabled input[type=range] { opacity: 0.4; }
+.slider-row.row-disabled .dot { opacity: 0.3; }
+
+/* ── Gene slot rows ──────────────────────────────────────────────────────── */
+.slot-row {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    padding: 6px 8px; background: #131316; border: 1px solid #1f1f23;
+    border-radius: 6px;
+    transition: border-color 0.15s, background 0.15s;
+}
+.slot-row:last-child { margin-bottom: 0; }
+.slot-row.filled { background: #16161a; border-color: #2a2a2e; }
+.slot-row .dot {
+    width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.6);
+}
+.slot-row.empty .dot { opacity: 0.4; }
+.slot-row .slot-label {
+    font-size: 11px; color: #7d8088; font-weight: 600;
+    letter-spacing: 0.04em; flex-shrink: 0; min-width: 48px;
+}
+.slot-row select.gene-select {
+    flex: 1; min-width: 0;
+    background: #1c1c20; color: #fff; border: 1px solid #2a2a2e;
+    border-radius: 4px; padding: 4px 6px; font-size: 12px;
+    font-family: inherit; cursor: pointer;
+}
+.slot-row select.gene-select:hover { border-color: #3a3a40; }
+.slot-row .clear-btn {
+    background: transparent; color: #7d8088; border: 0;
+    width: 22px; height: 22px; border-radius: 4px; cursor: pointer;
+    font-size: 16px; line-height: 1; flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+}
+.slot-row .clear-btn:hover { background: #2a2a2e; color: #fff; }
+.slot-row.empty .clear-btn { visibility: hidden; }
+
+/* ── Sliders (template + per-slot contours) ──────────────────────────────── */
+.slider-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 5px; font-size: 11px;
+}
+.slider-row:last-child { margin-bottom: 0; }
+.slider-row .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.slider-row .name { flex: 0 0 70px; font-variant-numeric: tabular-nums; }
+.slider-row input[type=range] {
+    flex: 1; cursor: pointer; height: 4px; min-width: 60px;
+}
+.slider-row .val {
+    flex: 0 0 36px; text-align: right; color: #999;
+    font-variant-numeric: tabular-nums;
+}
+
+.contour-group { margin-bottom: 12px; }
+.contour-group:last-child { margin-bottom: 0; }
+.contour-group .group-header {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; margin-bottom: 6px;
+}
+.contour-group .group-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+/* ── Snap view button + hints bar ────────────────────────────────────────── */
+.snap-btn {
+    position: absolute; right: 14px; top: 14px; z-index: 10;
+    background: rgba(18,18,20,0.92); color: #fff;
+    border: 1px solid #2a2a2e; border-radius: 6px;
+    padding: 7px 12px; font-size: 12px; font-weight: 600;
+    font-family: inherit; cursor: pointer; backdrop-filter: blur(8px);
+}
+.snap-btn:hover { background: rgba(40,40,46,0.95); }
+
+#hints {
+    position: absolute; right: 14px; bottom: 14px; z-index: 10;
+    display: flex; gap: 10px; font-size: 11px; color: #7d8088;
+    background: rgba(18,18,20,0.85); border: 1px solid #1f1f23;
+    border-radius: 6px; padding: 6px 10px; backdrop-filter: blur(8px);
+}
+#hints kbd {
+    background: #1c1c20; border: 1px solid #2a2a2e; border-radius: 3px;
+    padding: 1px 5px; font-size: 10px; color: #ccc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+#status {
+    position: absolute; left: 14px; bottom: 14px; z-index: 10;
+    font-size: 11px; color: #7d8088;
+    background: rgba(18,18,20,0.85); border: 1px solid #1f1f23;
+    border-radius: 6px; padding: 6px 10px;
+    pointer-events: none;
+}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header id="atlas-header">
+  <div class="hdr-row">
+    <h1 id="hdr-title">Vagus Nerve Gene Atlas</h1>
+    <div class="hdr-spacer"></div>
+    <div class="stage-segmented" role="tablist" aria-label="Developmental stage">
+      <button class="stage-btn active" role="tab" data-stage="2dpf" aria-selected="true">2 dpf</button>
+      <button class="stage-btn"        role="tab" data-stage="3dpf" aria-selected="false">3 dpf</button>
+    </div>
+  </div>
+  <p class="hdr-desc">
+    This visualization allows users to explore the spatial expression patterns of genes in a developing zebrafish vagus nerve at 2 and 3 days post-fertilization (dpf). 
+    The gray channel is a reference template of the vagus nerve structure derived from the average of many individual samples. The colored regions represent the probabilistic expression
+    domains of different genes. Users can toggle gene visibility, adjust which probability contour is displayed, and rotate the 3D view to examine
+    the spatial relationships between gene expression patterns and the underlying nerve anatomy.
+  </p>
+</header>
+
+
+<div id="viewer-wrap">
+  <div id="viewer3d"></div>
+
+  <aside class="control-panel" aria-label="Visualization controls">
+    <section>
+      <h3 class="section-title">Genes (up to 3)</h3>
+      <div id="slot-selectors"></div>
+    </section>
+    <section>
+      <h3 class="section-title">Template</h3>
+      <div class="slider-row">
+        <span class="dot" style="background:#aaa"></span>
+        <span class="name" id="tpl-stage-label">2dpf Reference</span>
+        <input type="range" id="tpl-opacity" min="0" max="1" step="0.01" value="0.80" aria-label="Template opacity">
+        <span class="val" id="tpl-opacity-val">0.80</span>
+      </div>
+    </section>
+    <section>
+      <h3 class="section-title">Probability contours</h3>
+      <div id="slot-panels"></div>
+    </section>
+  </aside>
+
+  <button class="snap-btn" id="snap-btn" title="Reset camera">⇱ Reset view</button>
+
+  <div id="hints">
+    <span><kbd>drag</kbd> rotate</span>
+    <span><kbd>⇧</kbd>+<kbd>drag</kbd> pan</span>
+    <span><kbd>scroll</kbd> zoom</span>
+  </div>
+  <div id="status">loading…</div>
+</div>
+
+<script type="module">
+
+import * as THREE from 'three';
+import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const STAGES            = {"2dpf":{"template_url":"atlas_data/template_2dpf.json","genes":[{"gene":"hoxa5a","prefix":"hoxa5a_2dpf","label":"hoxa5a","levels":[{"level":0.1,"url":"atlas_data/hoxa5a_2dpf/level_0p10.glb","n_verts":94988,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxa5a_2dpf/level_0p20.glb","n_verts":72398,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxa5a_2dpf/level_0p30.glb","n_verts":60450,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxa5a_2dpf/level_0p40.glb","n_verts":50230,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxa5a_2dpf/level_0p50.glb","n_verts":41574,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxa5a_2dpf/level_0p60.glb","n_verts":31990,"opacity":0.85},{"level":0.7,"url":"atlas_data/hoxa5a_2dpf/level_0p70.glb","n_verts":19296,"opacity":0.85},{"level":0.8,"url":"atlas_data/hoxa5a_2dpf/level_0p80.glb","n_verts":7128,"opacity":0.85}],"data_range":{"min":0.0,"max":0.8619384765625}},{"gene":"hoxb5a","prefix":"hoxb5a_2dpf","label":"hoxb5a","levels":[{"level":0.1,"url":"atlas_data/hoxb5a_2dpf/level_0p10.glb","n_verts":74834,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxb5a_2dpf/level_0p20.glb","n_verts":59176,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxb5a_2dpf/level_0p30.glb","n_verts":49798,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxb5a_2dpf/level_0p40.glb","n_verts":42316,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxb5a_2dpf/level_0p50.glb","n_verts":35306,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxb5a_2dpf/level_0p60.glb","n_verts":28704,"opacity":0.85},{"level":0.7,"url":"atlas_data/hoxb5a_2dpf/level_0p70.glb","n_verts":19814,"opacity":0.85},{"level":0.8,"url":"atlas_data/hoxb5a_2dpf/level_0p80.glb","n_verts":8174,"opacity":0.85}],"data_range":{"min":0.0,"max":0.8617774248123169}},{"gene":"hoxb5b","prefix":"hoxb5b_2dpf","label":"hoxb5b","levels":[{"level":0.1,"url":"atlas_data/hoxb5b_2dpf/level_0p10.glb","n_verts":114785,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxb5b_2dpf/level_0p20.glb","n_verts":91931,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxb5b_2dpf/level_0p30.glb","n_verts":76920,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxb5b_2dpf/level_0p40.glb","n_verts":65220,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxb5b_2dpf/level_0p50.glb","n_verts":54624,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxb5b_2dpf/level_0p60.glb","n_verts":42858,"opacity":0.85},{"level":0.7,"url":"atlas_data/hoxb5b_2dpf/level_0p70.glb","n_verts":34142,"opacity":0.85},{"level":0.8,"url":"atlas_data/hoxb5b_2dpf/level_0p80.glb","n_verts":17462,"opacity":0.85},{"level":0.9,"url":"atlas_data/hoxb5b_2dpf/level_0p90.glb","n_verts":4454,"opacity":0.85}],"data_range":{"min":0.0,"max":0.9385643601417542}},{"gene":"hoxb6a","prefix":"hoxb6a_2dpf","label":"hoxb6a","levels":[{"level":0.1,"url":"atlas_data/hoxb6a_2dpf/level_0p10.glb","n_verts":41310,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxb6a_2dpf/level_0p20.glb","n_verts":26494,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxb6a_2dpf/level_0p30.glb","n_verts":14370,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxb6a_2dpf/level_0p40.glb","n_verts":8544,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxb6a_2dpf/level_0p50.glb","n_verts":4586,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxb6a_2dpf/level_0p60.glb","n_verts":172,"opacity":0.85}],"data_range":{"min":0.0,"max":0.604763925075531}},{"gene":"hoxc5a","prefix":"hoxc5a_2dpf","label":"hoxc5a","levels":[{"level":0.1,"url":"atlas_data/hoxc5a_2dpf/level_0p10.glb","n_verts":86034,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxc5a_2dpf/level_0p20.glb","n_verts":63374,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxc5a_2dpf/level_0p30.glb","n_verts":44804,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxc5a_2dpf/level_0p40.glb","n_verts":32514,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxc5a_2dpf/level_0p50.glb","n_verts":17248,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxc5a_2dpf/level_0p60.glb","n_verts":6050,"opacity":0.85}],"data_range":{"min":0.0,"max":0.6863287091255188}},{"gene":"hoxc6b","prefix":"hoxc6b_2dpf","label":"hoxc6b","levels":[{"level":0.1,"url":"atlas_data/hoxc6b_2dpf/level_0p10.glb","n_verts":102843,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxc6b_2dpf/level_0p20.glb","n_verts":83330,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxc6b_2dpf/level_0p30.glb","n_verts":69443,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxc6b_2dpf/level_0p40.glb","n_verts":57040,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxc6b_2dpf/level_0p50.glb","n_verts":45452,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxc6b_2dpf/level_0p60.glb","n_verts":33778,"opacity":0.85},{"level":0.7,"url":"atlas_data/hoxc6b_2dpf/level_0p70.glb","n_verts":20172,"opacity":0.85},{"level":0.8,"url":"atlas_data/hoxc6b_2dpf/level_0p80.glb","n_verts":1834,"opacity":0.85}],"data_range":{"min":0.0,"max":0.8222203850746155}}],"diffs":[{"a":"hoxa5a","b":"hoxb5a","label":"hoxa5a vs hoxb5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5a/B_only_0p80.glb"}]},{"a":"hoxa5a","b":"hoxb5b","label":"hoxa5a vs hoxb5b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb5b/B_only_0p80.glb"}]},{"a":"hoxa5a","b":"hoxb6a","label":"hoxa5a vs hoxb6a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxb6a/B_only_0p80.glb"}]},{"a":"hoxa5a","b":"hoxc5a","label":"hoxa5a vs hoxc5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc5a/B_only_0p80.glb"}]},{"a":"hoxa5a","b":"hoxc6b","label":"hoxa5a vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxa5a_vs_hoxc6b/B_only_0p80.glb"}]},{"a":"hoxb5a","b":"hoxb5b","label":"hoxb5a vs hoxb5b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb5b/B_only_0p80.glb"}]},{"a":"hoxb5a","b":"hoxb6a","label":"hoxb5a vs hoxb6a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxb6a/B_only_0p80.glb"}]},{"a":"hoxb5a","b":"hoxc5a","label":"hoxb5a vs hoxc5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc5a/B_only_0p80.glb"}]},{"a":"hoxb5a","b":"hoxc6b","label":"hoxb5a vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxb5a_vs_hoxc6b/B_only_0p80.glb"}]},{"a":"hoxb5b","b":"hoxb6a","label":"hoxb5b vs hoxb6a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxb6a/B_only_0p80.glb"}]},{"a":"hoxb5b","b":"hoxc5a","label":"hoxb5b vs hoxc5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc5a/A_only_0p80.glb"}]},{"a":"hoxb5b","b":"hoxc6b","label":"hoxb5b vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxb5b_vs_hoxc6b/B_only_0p80.glb"}]},{"a":"hoxb6a","b":"hoxc5a","label":"hoxb6a vs hoxc5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc5a/B_only_0p80.glb"}]},{"a":"hoxb6a","b":"hoxc6b","label":"hoxb6a vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxb6a_vs_hoxc6b/B_only_0p80.glb"}]},{"a":"hoxc5a","b":"hoxc6b","label":"hoxc5a vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/A_only_0p80.glb","b_url":"atlas_data/diffs/2dpf/hoxc5a_vs_hoxc6b/B_only_0p80.glb"}]}]},"3dpf":{"template_url":"atlas_data/template_3dpf.json","genes":[{"gene":"hoxa5a","prefix":"hoxa5a_3dpf","label":"hoxa5a","levels":[{"level":0.1,"url":"atlas_data/hoxa5a_3dpf/level_0p10.glb","n_verts":109658,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxa5a_3dpf/level_0p20.glb","n_verts":90946,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxa5a_3dpf/level_0p30.glb","n_verts":79132,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxa5a_3dpf/level_0p40.glb","n_verts":68934,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxa5a_3dpf/level_0p50.glb","n_verts":60540,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxa5a_3dpf/level_0p60.glb","n_verts":47890,"opacity":0.85},{"level":0.7,"url":"atlas_data/hoxa5a_3dpf/level_0p70.glb","n_verts":33620,"opacity":0.85},{"level":0.8,"url":"atlas_data/hoxa5a_3dpf/level_0p80.glb","n_verts":13996,"opacity":0.85}],"data_range":{"min":0.0,"max":0.8878124952316284}},{"gene":"hoxb5a","prefix":"hoxb5a_3dpf","label":"hoxb5a","levels":[{"level":0.1,"url":"atlas_data/hoxb5a_3dpf/level_0p10.glb","n_verts":74465,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxb5a_3dpf/level_0p20.glb","n_verts":46796,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxb5a_3dpf/level_0p30.glb","n_verts":37600,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxb5a_3dpf/level_0p40.glb","n_verts":28728,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxb5a_3dpf/level_0p50.glb","n_verts":21330,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxb5a_3dpf/level_0p60.glb","n_verts":13878,"opacity":0.85},{"level":0.7,"url":"atlas_data/hoxb5a_3dpf/level_0p70.glb","n_verts":5982,"opacity":0.85},{"level":0.8,"url":"atlas_data/hoxb5a_3dpf/level_0p80.glb","n_verts":704,"opacity":0.85}],"data_range":{"min":0.0,"max":0.8205779790878296}},{"gene":"hoxb5b","prefix":"hoxb5b_3dpf","label":"hoxb5b","levels":[{"level":0.1,"url":"atlas_data/hoxb5b_3dpf/level_0p10.glb","n_verts":96685,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxb5b_3dpf/level_0p20.glb","n_verts":72157,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxb5b_3dpf/level_0p30.glb","n_verts":53955,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxb5b_3dpf/level_0p40.glb","n_verts":39938,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxb5b_3dpf/level_0p50.glb","n_verts":28758,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxb5b_3dpf/level_0p60.glb","n_verts":19304,"opacity":0.85},{"level":0.7,"url":"atlas_data/hoxb5b_3dpf/level_0p70.glb","n_verts":8134,"opacity":0.85},{"level":0.8,"url":"atlas_data/hoxb5b_3dpf/level_0p80.glb","n_verts":1028,"opacity":0.85}],"data_range":{"min":0.0,"max":0.8178209066390991}},{"gene":"hoxb6a","prefix":"hoxb6a_3dpf","label":"hoxb6a","levels":[{"level":0.1,"url":"atlas_data/hoxb6a_3dpf/level_0p10.glb","n_verts":51724,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxb6a_3dpf/level_0p20.glb","n_verts":26067,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxb6a_3dpf/level_0p30.glb","n_verts":16938,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxb6a_3dpf/level_0p40.glb","n_verts":10300,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxb6a_3dpf/level_0p50.glb","n_verts":2258,"opacity":0.85}],"data_range":{"min":0.0,"max":0.5361801981925964}},{"gene":"hoxc5a","prefix":"hoxc5a_3dpf","label":"hoxc5a","levels":[{"level":0.1,"url":"atlas_data/hoxc5a_3dpf/level_0p10.glb","n_verts":115168,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxc5a_3dpf/level_0p20.glb","n_verts":92246,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxc5a_3dpf/level_0p30.glb","n_verts":77016,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxc5a_3dpf/level_0p40.glb","n_verts":58466,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxc5a_3dpf/level_0p50.glb","n_verts":42393,"opacity":0.85},{"level":0.6,"url":"atlas_data/hoxc5a_3dpf/level_0p60.glb","n_verts":21368,"opacity":0.85},{"level":0.7,"url":"atlas_data/hoxc5a_3dpf/level_0p70.glb","n_verts":7200,"opacity":0.85}],"data_range":{"min":0.0,"max":0.7664960026741028}},{"gene":"hoxc6b","prefix":"hoxc6b_3dpf","label":"hoxc6b","levels":[{"level":0.1,"url":"atlas_data/hoxc6b_3dpf/level_0p10.glb","n_verts":78466,"opacity":0.85},{"level":0.2,"url":"atlas_data/hoxc6b_3dpf/level_0p20.glb","n_verts":54196,"opacity":0.85},{"level":0.3,"url":"atlas_data/hoxc6b_3dpf/level_0p30.glb","n_verts":36749,"opacity":0.85},{"level":0.4,"url":"atlas_data/hoxc6b_3dpf/level_0p40.glb","n_verts":22068,"opacity":0.85},{"level":0.5,"url":"atlas_data/hoxc6b_3dpf/level_0p50.glb","n_verts":8336,"opacity":0.85}],"data_range":{"min":0.0,"max":0.5729377865791321}}],"diffs":[{"a":"hoxa5a","b":"hoxb5a","label":"hoxa5a vs hoxb5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5a/B_only_0p80.glb"}]},{"a":"hoxa5a","b":"hoxb5b","label":"hoxa5a vs hoxb5b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb5b/B_only_0p80.glb"}]},{"a":"hoxa5a","b":"hoxb6a","label":"hoxa5a vs hoxb6a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxb6a/A_only_0p80.glb"}]},{"a":"hoxa5a","b":"hoxc5a","label":"hoxa5a vs hoxc5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc5a/B_only_0p80.glb"}]},{"a":"hoxa5a","b":"hoxc6b","label":"hoxa5a vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxa5a_vs_hoxc6b/A_only_0p80.glb"}]},{"a":"hoxb5a","b":"hoxb5b","label":"hoxb5a vs hoxb5b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb5b/B_only_0p80.glb"}]},{"a":"hoxb5a","b":"hoxb6a","label":"hoxb5a vs hoxb6a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxb6a/B_only_0p80.glb"}]},{"a":"hoxb5a","b":"hoxc5a","label":"hoxb5a vs hoxc5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc5a/B_only_0p80.glb"}]},{"a":"hoxb5a","b":"hoxc6b","label":"hoxb5a vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb5a_vs_hoxc6b/A_only_0p80.glb"}]},{"a":"hoxb5b","b":"hoxb6a","label":"hoxb5b vs hoxb6a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxb6a/B_only_0p80.glb"}]},{"a":"hoxb5b","b":"hoxc5a","label":"hoxb5b vs hoxc5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc5a/B_only_0p80.glb"}]},{"a":"hoxb5b","b":"hoxc6b","label":"hoxb5b vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb5b_vs_hoxc6b/A_only_0p80.glb"}]},{"a":"hoxb6a","b":"hoxc5a","label":"hoxb6a vs hoxc5a","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/A_only_0p80.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc5a/B_only_0p80.glb"}]},{"a":"hoxb6a","b":"hoxc6b","label":"hoxb6a vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxb6a_vs_hoxc6b/A_only_0p80.glb"}]},{"a":"hoxc5a","b":"hoxc6b","label":"hoxc5a vs hoxc6b","levels":[{"level":0.1,"a_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/A_only_0p10.glb","b_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/B_only_0p10.glb"},{"level":0.2,"a_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/A_only_0p20.glb","b_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/B_only_0p20.glb"},{"level":0.3,"a_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/A_only_0p30.glb","b_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/B_only_0p30.glb"},{"level":0.4,"a_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/A_only_0p40.glb","b_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/B_only_0p40.glb"},{"level":0.5,"a_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/A_only_0p50.glb","b_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/B_only_0p50.glb"},{"level":0.6,"a_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/A_only_0p60.glb","b_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/B_only_0p60.glb"},{"level":0.7,"a_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/A_only_0p70.glb","b_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/B_only_0p70.glb"},{"level":0.8,"a_url":"atlas_data/diffs/3dpf/hoxc5a_vs_hoxc6b/A_only_0p80.glb"}]}]}};          // { '2dpf': {template_url, genes}, '3dpf': {...} }
+const DEFAULT_STAGE     = '2dpf';
+const SLOT_COLORS       = ["#ff00ff", "#00e5ff", "#ffd900"];
+const N_SLOTS           = SLOT_COLORS.length;
+let currentStage        = DEFAULT_STAGE;
+
+// Per-level HSL lightness: light (outer, less probable) → dark (inner, more probable).
+const LEVEL_LIGHTNESS = { '0.20': 0.78, '0.50': 0.58, '0.70': 0.40, '0.90': 0.22 };
+function levelKey(v) { return v.toFixed(2); }
+
+// Derive a per-level color from a slot hue: keep H+S, override L.
+function levelColor(slotHex, levelValue) {
+  const base = new THREE.Color(slotHex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  base.getHSL(hsl);
+  const L = LEVEL_LIGHTNESS[levelKey(levelValue)] ?? hsl.l;
+  // Keep saturation high so even the dark variant reads as the slot hue.
+  return new THREE.Color().setHSL(hsl.h, Math.max(hsl.s, 0.9), L);
+}
+function colorToCss(c) {
+  return `rgb(${Math.round(c.r*255)}, ${Math.round(c.g*255)}, ${Math.round(c.b*255)})`;
+}
+
+const $ = (id) => document.getElementById(id);
+const viewerEl = $('viewer3d');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setClearColor(0x000000, 1);
+viewerEl.appendChild(renderer.domElement);
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+
+const controls = new TrackballControls(camera, renderer.domElement);
+controls.rotateSpeed = 2.5;
+controls.zoomSpeed   = 1.2;
+controls.panSpeed    = 1.0;
+controls.staticMoving = false;
+controls.dynamicDampingFactor = 0.15;
+// trackpad: hold shift so left-drag pans
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Shift') controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'Shift') controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+});
+
+// Expose for DevTools introspection: `camera.position`, `controls.target`, etc.
+window.THREE = THREE; window.camera = camera; window.controls = controls; window.scene = scene;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
+keyLight.position.set(1, 1, 1);
+scene.add(keyLight);
+
+// ── Template (background point cloud) ─────────────────────────────────────────
+const TPL_VS = `
+attribute float intensity;
+varying float vI;
+uniform float uSize;
+void main() {
+  vI = intensity;
+  gl_PointSize = uSize;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const TPL_FS = `
+varying float vI;
+uniform float uOpacity;
+uniform vec3 uColor;
+void main() {
+  gl_FragColor = vec4(uColor, vI * uOpacity);
+}`;
+
+let templateMesh = null;
+let templateMaterial = null;
+let templateMeta = null;
+const templateCache = new Map();   // url → { meta, buffer }
+
+async function fetchTemplate(url) {
+  if (templateCache.has(url)) return templateCache.get(url);
+  const meta = await fetch(url).then(r => r.json());
+  const buffer = await fetch(meta.bin).then(r => r.arrayBuffer());
+  const entry = { meta, buffer };
+  templateCache.set(url, entry);
+  return entry;
+}
+
+async function loadTemplate(url) {
+  const { meta, buffer } = await fetchTemplate(url);
+
+  // Tear down previous template
+  if (templateMesh) {
+    scene.remove(templateMesh);
+    templateMesh.geometry.dispose();
+    templateMaterial.dispose();
+    templateMesh = null;
+    templateMaterial = null;
+  }
+
+  const positions   = new Float32Array(buffer, meta.pos_offset, meta.pos_bytes / 4);
+  const intensityU8 = new Uint8Array(buffer,  meta.int_offset, meta.int_bytes);
+  const intensity   = new Float32Array(intensityU8.length);
+  for (let i = 0; i < intensityU8.length; i++) intensity[i] = intensityU8[i] / 255;
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position',  new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute('intensity', new THREE.BufferAttribute(intensity, 1));
+
+  templateMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      uOpacity: { value: parseFloat($('tpl-opacity').value) },
+      uColor:   { value: new THREE.Color(0xc8c8d0) },
+      uSize:    { value: 1.4 },
+    },
+    vertexShader:   TPL_VS,
+    fragmentShader: TPL_FS,
+    transparent:    true,
+    depthWrite:     false,
+  });
+  templateMesh = new THREE.Points(geom, templateMaterial);
+  scene.add(templateMesh);
+  templateMeta = meta;
+  fitCameraToTemplate(meta);
+}
+
+$('tpl-opacity').addEventListener('input', (e) => {
+  const v = parseFloat(e.target.value);
+  $('tpl-opacity-val').textContent = v.toFixed(2);
+  if (templateMaterial) templateMaterial.uniforms.uOpacity.value = v;
+});
+
+// ── Camera framing ───────────────────────────────────────────────────────────
+// Hand-tuned default view (captured from a manually framed 2dpf session).
+// Stored in template µm coordinates; works for both 2dpf and 3dpf because the
+// two templates are co-registered and very close in scale.
+const DEFAULT_CAMERA_POS    = [95.58, -281.22, 112.98];
+const DEFAULT_CAMERA_TARGET = [93.05,  37.50, 116.25];
+
+function fitCameraToTemplate(meta) {
+  const maxDim = Math.max(meta.size[0], meta.size[1], meta.size[2]);
+  controls.target.set(...DEFAULT_CAMERA_TARGET);
+  camera.position.set(...DEFAULT_CAMERA_POS);
+  // Pick an up perpendicular to the view direction so TrackballControls
+  // doesn't gimbal-lock. Z-up matches the natural anatomical orientation here.
+  camera.up.set(1, 0, 0);
+  camera.lookAt(controls.target);
+  camera.near = 0.1;
+  camera.far  = maxDim * 20;
+  camera.updateProjectionMatrix();
+  controls.update();
+  controls.handleResize();
+}
+function snapToDefaultView() {
+  if (templateMeta) fitCameraToTemplate(templateMeta);
+}
+$('snap-btn').addEventListener('click', snapToDefaultView);
+
+// ── Gene meshes (per slot) ───────────────────────────────────────────────────
+const gltfLoader = new GLTFLoader();
+const meshCache  = new Map();   // url → source THREE.Mesh (geometry only re-used)
+
+async function fetchMesh(url) {
+  if (meshCache.has(url)) return meshCache.get(url);
+  const gltf = await gltfLoader.loadAsync(url);
+  let mesh = null;
+  gltf.scene.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
+  if (!mesh) throw new Error('no mesh in ' + url);
+  mesh.geometry.computeVertexNormals();
+  meshCache.set(url, mesh);
+  return mesh;
+}
+
+// One slot = { geneIdx | -1, group, materials[], token }
+const slots = [];
+for (let i = 0; i < N_SLOTS; i++) {
+  const group = new THREE.Group();
+  scene.add(group);
+  slots.push({ geneIdx: -1, group, materials: [], meshes: [], token: 0 });
+}
+
+function clearSlotGroup(slot) {
+  while (slot.group.children.length) {
+    const c = slot.group.children.pop();
+    if (c.material) c.material.dispose();
+  }
+  slot.materials = [];
+  slot.meshes = [];
+}
+
+function currentGenes() { return STAGES[currentStage].genes; }
+
+function buildSlotPanels() {
+  const root = $('slot-panels');
+  root.innerHTML = '';
+  slots.forEach((slot, slotIdx) => {
+    const section = document.createElement('div');
+    section.className = 'contour-group';
+    section.id = `slot-panel-${slotIdx}`;
+
+    const header = document.createElement('div');
+    header.className = 'group-header';
+    header.id = `slot-header-${slotIdx}`;
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = SLOT_COLORS[slotIdx];
+    const label = document.createElement('span');
+    label.id = `slot-header-label-${slotIdx}`;
+    label.style.color = SLOT_COLORS[slotIdx];
+    label.textContent = `Gene ${slotIdx + 1}`;
+    header.append(dot, label);
+    section.appendChild(header);
+
+    const sliders = document.createElement('div');
+    sliders.id = `slot-sliders-${slotIdx}`;
+    section.appendChild(sliders);
+
+    root.appendChild(section);
+    section.style.display = 'none';   // hidden until slot is filled
+  });
+}
+
+function renderSlotSliders(slotIdx) {
+  const slot = slots[slotIdx];
+  const root = $(`slot-sliders-${slotIdx}`);
+  root.innerHTML = '';
+  if (slot.geneIdx < 0) return;
+  const gene = currentGenes()[slot.geneIdx];
+  gene.levels.forEach((lvl, lvlIdx) => {
+    const shadeCss = colorToCss(levelColor(SLOT_COLORS[slotIdx], lvl.level));
+    const row = document.createElement('div');
+    row.className = 'slider-row';
+
+    // Per-level visibility toggle
+    const toggleLabel = document.createElement('label');
+    toggleLabel.className = 'toggle-switch sm';
+    toggleLabel.title = `Show or hide p ≥ ${lvl.level.toFixed(2)} contour`;
+    const toggleInput = document.createElement('input');
+    toggleInput.type = 'checkbox';
+    toggleInput.checked = true;
+    toggleInput.setAttribute('aria-label', `Toggle p ≥ ${lvl.level.toFixed(2)} contour`);
+    const toggleKnob = document.createElement('span');
+    toggleKnob.className = 'toggle-slider';
+    toggleLabel.append(toggleInput, toggleKnob);
+
+    const dot = document.createElement('span');
+    dot.className = 'dot'; dot.style.background = shadeCss;
+    const name = document.createElement('span');
+    name.className = 'name'; name.style.color = shadeCss;
+    name.textContent = `p ≥ ${lvl.level.toFixed(2)}`;
+    const slider = document.createElement('input');
+    slider.type = 'range'; slider.min = 0; slider.max = 1; slider.step = 0.01;
+    slider.value = lvl.opacity;
+    slider.style.accentColor = shadeCss;
+    const val = document.createElement('span');
+    val.className = 'val';
+    val.textContent = parseFloat(lvl.opacity).toFixed(2);
+
+    slider.addEventListener('input', () => {
+      const v = parseFloat(slider.value);
+      val.textContent = v.toFixed(2);
+      const m = slot.materials[lvlIdx];
+      if (m) { m.opacity = v; m.transparent = v < 1.0; m.needsUpdate = true; }
+    });
+    toggleInput.addEventListener('change', () => {
+      const visible = toggleInput.checked;
+      const mesh = slot.meshes[lvlIdx];
+      if (mesh) mesh.visible = visible;
+      // Gray out the slider when hidden, for visual feedback
+      row.classList.toggle('row-disabled', !visible);
+    });
+
+    row.append(toggleLabel, dot, name, slider, val);
+    root.appendChild(row);
+  });
+}
+
+async function setSlotGene(slotIdx, geneIdx) {
+  const slot = slots[slotIdx];
+  slot.geneIdx = geneIdx;
+  const token = ++slot.token;  // guards against out-of-order awaits
+  clearSlotGroup(slot);
+
+  const slotRow  = document.querySelector(`.slot-row[data-slot="${slotIdx}"]`);
+  const select   = $(`gene-select-${slotIdx}`);
+  if (select)   select.value = String(geneIdx);
+  if (slotRow)  slotRow.classList.toggle('filled', geneIdx >= 0);
+  if (slotRow)  slotRow.classList.toggle('empty',  geneIdx < 0);
+
+  const headerLabel = $(`slot-header-label-${slotIdx}`);
+  const section     = $(`slot-panel-${slotIdx}`);
+  if (geneIdx < 0) {
+    if (headerLabel) headerLabel.textContent = `Gene ${slotIdx + 1}`;
+    if (section) section.style.display = 'none';
+    renderSlotSliders(slotIdx);
+    setStatus();
+    return;
+  }
+  const gene = currentGenes()[geneIdx];
+  if (headerLabel) headerLabel.textContent = gene.label;
+  if (section) section.style.display = '';
+  renderSlotSliders(slotIdx);
+  setStatus(`loading ${gene.label}…`);
+
+  // Outer shells (low p) render first; inner shells render last so they sit on top.
+  const sorted = [...gene.levels].sort((a, b) => a.level - b.level);
+  const sourceMeshes = await Promise.all(sorted.map((lvl) => fetchMesh(lvl.url)));
+  if (slot.token !== token) return;  // a newer selection superseded us
+
+  sourceMeshes.forEach((sourceMesh, i) => {
+    const lvl = sorted[i];
+    const shade = levelColor(SLOT_COLORS[slotIdx], lvl.level);
+    const mat = new THREE.MeshStandardMaterial({
+      color:        shade,
+      transparent:  true,
+      opacity:      lvl.opacity,
+      depthWrite:   false,
+      side:         THREE.DoubleSide,
+      roughness:    0.6,
+      metalness:    0.0,
+      emissive:     shade.clone().multiplyScalar(0.15),
+    });
+    const m = new THREE.Mesh(sourceMesh.geometry, mat);
+    m.renderOrder = slotIdx * 10 + i;
+    slot.group.add(m);
+    const origIdx = gene.levels.indexOf(lvl);
+    slot.materials[origIdx] = mat;
+    slot.meshes[origIdx]    = m;
+  });
+  setStatus(currentStatusLine());
+}
+
+function currentStatusLine() {
+  const genes = currentGenes();
+  const parts = slots
+    .map((s, i) => s.geneIdx >= 0 ? `${i + 1}: ${genes[s.geneIdx].label}` : null)
+    .filter(Boolean);
+  return parts.length
+    ? `${currentStage}  ·  ${parts.join('   ')}`
+    : `${currentStage}  ·  no genes selected`;
+}
+
+function setStatus(text) {
+  $('status').textContent = text != null ? text : currentStatusLine();
+}
+
+function buildSlotSelectors() {
+  const root = $('slot-selectors');
+  root.innerHTML = '';
+  for (let i = 0; i < N_SLOTS; i++) {
+    const row = document.createElement('div');
+    row.className = 'slot-row empty';
+    row.dataset.slot = String(i);
+
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = SLOT_COLORS[i];
+
+    const label = document.createElement('span');
+    label.className = 'slot-label';
+    label.textContent = `Gene ${i + 1}`;
+
+    const select = document.createElement('select');
+    select.id = `gene-select-${i}`;
+    select.className = 'gene-select';
+    select.setAttribute('aria-label', `Select gene ${i + 1}`);
+    populateGeneSelect(select);
+    select.addEventListener('change', () => {
+      setSlotGene(i, parseInt(select.value, 10));
+    });
+
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'clear-btn';
+    clearBtn.title = 'Remove this gene';
+    clearBtn.setAttribute('aria-label', 'Remove this gene');
+    clearBtn.textContent = '×';
+    clearBtn.addEventListener('click', () => { setSlotGene(i, -1); });
+
+    row.append(dot, label, select, clearBtn);
+    root.appendChild(row);
+  }
+}
+
+function populateGeneSelect(select) {
+  select.innerHTML = '';
+  const none = document.createElement('option');
+  none.value = '-1'; none.textContent = '— none —';
+  select.appendChild(none);
+  currentGenes().forEach((g, idx) => {
+    const o = document.createElement('option');
+    o.value = String(idx); o.textContent = g.label;
+    select.appendChild(o);
+  });
+  select.value = '-1';
+}
+
+async function setStage(stage, { initial = false } = {}) {
+  if (!initial && stage === currentStage) return;
+  currentStage = stage;
+
+  // Reflect in segmented control
+  document.querySelectorAll('.stage-btn').forEach((btn) => {
+    const active = btn.dataset.stage === stage;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  $('tpl-stage-label').textContent = `${stage.replace('dpf', ' dpf')} ref`;
+
+  setStatus(`loading ${stage} template…`);
+
+  // Clear all slots before swapping data + reset their selectors
+  await Promise.all(slots.map((_, i) => setSlotGene(i, -1)));
+  for (let i = 0; i < N_SLOTS; i++) {
+    const sel = $(`gene-select-${i}`);
+    if (sel) populateGeneSelect(sel);
+  }
+
+  // Swap template
+  await loadTemplate(STAGES[stage].template_url);
+
+  // Auto-load first gene into slot 1 for immediate context
+  if (currentGenes().length > 0) {
+    await setSlotGene(0, 0);
+  }
+  setStatus();
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+function resize() {
+  const w = viewerEl.clientWidth, h = viewerEl.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+  controls.handleResize();
+}
+window.addEventListener('resize', resize);
+
+(function animate() {
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+})();
+
+buildSlotSelectors();
+buildSlotPanels();
+
+// Stage segmented-control click handlers
+document.querySelectorAll('.stage-btn').forEach((btn) => {
+  btn.addEventListener('click', () => setStage(btn.dataset.stage));
+});
+
+
+(async () => {
+  resize();
+  await setStage(DEFAULT_STAGE, { initial: true });
+})();
+
+</script>
+</body>
+</html>
